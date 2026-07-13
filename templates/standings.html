@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Standings — APBA Baseball{% endblock %}
+
+{% block content %}
+<h1>Standings</h1>
+
+<div class="divisions">
+  {% for league in ['AL', 'NL'] %}
+    {% for division in ['East', 'West'] %}
+      {% set rows = groups.get((league, division)) %}
+      {% if rows %}
+        <section class="division-card">
+          <h2>{{ league }} {{ division }}</h2>
+          <table class="standings">
+            <thead>
+              <tr>
+                <th class="team">Team</th>
+                <th>W</th><th>L</th><th>PCT</th><th>GB</th>
+                <th>RF</th><th>RA</th><th>DIFF</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rows %}
+                <tr class="{{ 'leader' if loop.first and (r.w + r.l) > 0 else '' }}">
+                  <td class="team">{{ r.team.name }}</td>
+                  <td>{{ r.w }}</td>
+                  <td>{{ r.l }}</td>
+                  <td>{{ '%.3f'|format(r.pct) }}</td>
+                  <td>{{ '—' if r.gb == 0 else '%g'|format(r.gb) }}</td>
+                  <td>{{ r.rf }}</td>
+                  <td>{{ r.ra }}</td>
+                  <td>{{ '%+d'|format(r.rf - r.ra) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+</div>
+{% endblock %}

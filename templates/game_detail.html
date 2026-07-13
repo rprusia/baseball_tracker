@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ game.away_name }} @ {{ game.home_name }} — APBA Baseball{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('schedule') }}">&larr; Back to schedule</a></p>
+<h1>{{ game.away_name }} <span class="at">@</span> {{ game.home_name }}</h1>
+<p class="muted">{{ game.date }}
+  {% if game.played %}<span class="badge played">Final</span>
+  {% else %}<span class="badge upcoming">Scheduled</span>{% endif %}
+</p>
+
+<div class="card">
+  <h2>Result &amp; comments</h2>
+  <form method="post" action="{{ url_for('record_result', game_id=game.id) }}">
+    <div class="scoreline">
+      <label>{{ game.away_name }}
+        <input type="number" name="away_score" min="0"
+               value="{{ game.away_score if game.away_score is not none }}">
+      </label>
+      <span class="at">@</span>
+      <label>{{ game.home_name }}
+        <input type="number" name="home_score" min="0"
+               value="{{ game.home_score if game.home_score is not none }}">
+      </label>
+    </div>
+    <label class="block">Comments
+      <textarea name="comments" rows="3" placeholder="Notes about the game…">{{ game.comments }}</textarea>
+    </label>
+    <button type="submit">Save result</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Batting</h2>
+  {% if batting %}
+  <table class="statline">
+    <thead><tr>
+      <th>Player</th><th>AB</th><th>R</th><th>H</th><th>RBI</th>
+      <th>2B</th><th>3B</th><th>HR</th><th>SB</th><th>K</th><th>BB</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for b in batting %}
+      <tr>
+        <td class="team">{{ b.player_name }}</td>
+        <td>{{ b.ab }}</td><td>{{ b.r }}</td><td>{{ b.h }}</td><td>{{ b.rbi }}</td>
+        <td>{{ b.doubles }}</td><td>{{ b.triples }}</td><td>{{ b.hr }}</td>
+        <td>{{ b.sb }}</td><td>{{ b.k }}</td><td>{{ b.bb }}</td>
+        <td>
+          <form method="post" action="{{ url_for('delete_batting', row_id=b.id) }}">
+            <input type="hidden" name="game_id" value="{{ game.id }}">
+            <button class="btn-sm danger">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if batters %}
+  <form method="post" action="{{ url_for('add_batting', game_id=game.id) }}" class="statform">
+    <select name="player_id" required>
+      <option value="">Batter…</option>
+      {% for p in batters %}<option value="{{ p.id }}">{{ p.name }} ({{ p.team_name }})</option>{% endfor %}
+    </select>
+    {% for f in ['ab','r','h','rbi','doubles','triples','hr','sb','k','bb'] %}
+      {% set labels = {'ab':'AB','r':'R','h':'H','rbi':'RBI','doubles':'2B','triples':'3B','hr':'HR','sb':'SB','k':'K','bb':'BB'} %}
+      <label class="tiny">{{ labels[f] }}<input type="number" name="{{ f }}" min="0" value="0"></label>
+    {% endfor %}
+    <button type="submit">Add batting line</button>
+  </form>
+  {% else %}
+  <p class="muted">No batters on these teams yet. <a href="{{ url_for('players') }}">Add players</a>.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Pitching</h2>
+  {% if pitching %}
+  <table class="statline">
+    <thead><tr>
+      <th>Player</th><th>IP</th><th>ER</th><th>R</th><th>H</th><th>K</th>
+      <th>BB</th><th>W</th><th>L</th><th>SV</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for p in pitching %}
+      <tr>
+        <td class="team">{{ p.player_name }}</td>
+        <td>{{ p.ip }}</td><td>{{ p.er }}</td><td>{{ p.r }}</td><td>{{ p.h }}</td>
+        <td>{{ p.k }}</td><td>{{ p.bb }}</td><td>{{ p.w }}</td><td>{{ p.l }}</td><td>{{ p.sv }}</td>
+        <td>
+          <form method="post" action="{{ url_for('delete_pitching', row_id=p.id) }}">
+            <input type="hidden" name="game_id" value="{{ game.id }}">
+            <button class="btn-sm danger">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if pitchers %}
+  <form method="post" action="{{ url_for('add_pitching', game_id=game.id) }}" class="statform">
+    <select name="player_id" required>
+      <option value="">Pitcher…</option>
+      {% for p in pitchers %}<option value="{{ p.id }}">{{ p.name }} ({{ p.team_name }})</option>{% endfor %}
+    </select>
+    <label class="tiny">IP<input type="text" name="ip" value="0" size="4" title="Innings, e.g. 6.2 = 6⅔"></label>
+    {% for f in ['er','r','h','k','bb','w','l','sv'] %}
+      {% set labels = {'er':'ER','r':'R','h':'H','k':'K','bb':'BB','w':'W','l':'L','sv':'SV'} %}
+      <label class="tiny">{{ labels[f] }}<input type="number" name="{{ f }}" min="0" value="0"></label>
+    {% endfor %}
+    <button type="submit">Add pitching line</button>
+  </form>
+  <p class="hint">IP uses baseball notation: <code>6.1</code> = 6⅓, <code>6.2</code> = 6⅔.</p>
+  {% else %}
+  <p class="muted">No pitchers on these teams yet. <a href="{{ url_for('players') }}">Add players</a>.</p>
+  {% endif %}
+</div>
+
+<div class="card danger-zone">
+  <form method="post" action="{{ url_for('delete_game', game_id=game.id) }}"
+        onsubmit="return confirm('Delete this game and its stat lines?');">
+    <button type="submit" class="btn-sm danger">Delete this game</button>
+  </form>
+</div>
+{% endblock %}

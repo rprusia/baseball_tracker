@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Schedule — APBA Baseball{% endblock %}
+
+{% block content %}
+<h1>Schedule</h1>
+
+<div class="filters">
+  <a class="chip {{ 'active' if status == 'all' }}" href="{{ url_for('schedule', status='all') }}">All</a>
+  <a class="chip {{ 'active' if status == 'upcoming' }}" href="{{ url_for('schedule', status='upcoming') }}">Upcoming</a>
+  <a class="chip {{ 'active' if status == 'played' }}" href="{{ url_for('schedule', status='played') }}">Played</a>
+</div>
+
+<details class="addbox">
+  <summary>+ Add a single game</summary>
+  <form method="post" action="{{ url_for('add_game') }}" class="inline-form">
+    <input type="date" name="date" required>
+    <select name="away_team_id" required>
+      <option value="">Away team…</option>
+      {% for t in teams %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+    </select>
+    <span class="at">@</span>
+    <select name="home_team_id" required>
+      <option value="">Home team…</option>
+      {% for t in teams %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+    </select>
+    <button type="submit">Add</button>
+  </form>
+</details>
+
+{% if games %}
+<table class="games">
+  <thead>
+    <tr><th>Date</th><th>Matchup</th><th>Score</th><th>Status</th><th>Comments</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for g in games %}
+      <tr>
+        <td>{{ g.date }}</td>
+        <td>{{ g.away_name }} <span class="at">@</span> {{ g.home_name }}</td>
+        <td class="score">
+          {% if g.played %}
+            {{ g.away_score }}–{{ g.home_score }}
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+        <td>
+          {% if g.played %}<span class="badge played">Final</span>
+          {% else %}<span class="badge upcoming">Scheduled</span>{% endif %}
+        </td>
+        <td class="comments">{{ g.comments }}</td>
+        <td><a class="btn-sm" href="{{ url_for('game_detail', game_id=g.id) }}">
+          {{ 'Edit' if g.played else 'Record' }}</a></td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="empty">No games yet. <a href="{{ url_for('import_schedule') }}">Import a schedule</a> or add one above.</p>
+{% endif %}
+{% endblock %}

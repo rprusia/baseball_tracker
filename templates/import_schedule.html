@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Import Schedule — APBA Baseball{% endblock %}
+
+{% block content %}
+<h1>Import Schedule</h1>
+
+<div class="card">
+  <p>Upload a CSV with a header row and these columns:</p>
+  <pre>date,away,home
+1972-04-15,Boston Red Sox,Detroit Tigers
+1972-04-16,BOS,DET</pre>
+  <ul class="notes">
+    <li><strong>date</strong> — any text (e.g. <code>1972-04-15</code>); used for sorting.</li>
+    <li><strong>away</strong> / <strong>home</strong> — full team name or abbreviation (e.g. <code>DET</code>).</li>
+    <li>Imported games are added as <em>Scheduled</em>; record scores later.</li>
+  </ul>
+
+  <form method="post" enctype="multipart/form-data">
+    <input type="file" name="csvfile" accept=".csv" required>
+    <button type="submit">Import CSV</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Team names &amp; abbreviations</h2>
+  <table class="teams-ref">
+    <thead><tr><th>Team</th><th>Abbr</th><th>League</th><th>Division</th></tr></thead>
+    <tbody>
+      {% for t in teams %}
+        <tr><td>{{ t.name }}</td><td>{{ t.abbr }}</td><td>{{ t.league }}</td><td>{{ t.division }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
