@@ -121,6 +121,9 @@ button.danger:hover { background: #9a1c26; }
 .btn-sm { display: inline-block; padding: 0.3rem 0.7rem; border-radius: 6px; background: var(--navy); color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600; border: none; cursor: pointer; }
 .btn-sm:hover { background: var(--navy-2); }
 
+.row-actions { display: flex; gap: 0.4rem; }
+.row-actions form { margin: 0; }
+
 .inline-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .addbox { margin-bottom: 1rem; }
 .addbox summary { cursor: pointer; font-weight: 600; color: var(--navy-2); margin-bottom: 0.6rem; }

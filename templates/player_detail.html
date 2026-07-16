@@ -6,78 +6,79 @@
 <h1>{{ player.name }}</h1>
 <p class="muted">{{ player.team_name or 'No team' }} · <span class="badge {{ player.type }}">{{ player.type }}</span></p>
 
-{% if player.type == 'batter' %}
-  <div class="card">
-    <h2>Season totals</h2>
-    <table class="statline totals">
-      <thead><tr>
-        <th>G</th><th>AB</th><th>R</th><th>H</th><th>RBI</th><th>2B</th><th>3B</th>
-        <th>HR</th><th>SB</th><th>K</th><th>BB</th><th>AVG</th>
-      </tr></thead>
-      <tbody><tr>
-        <td>{{ totals.g }}</td><td>{{ totals.ab }}</td><td>{{ totals.r }}</td>
-        <td>{{ totals.h }}</td><td>{{ totals.rbi }}</td><td>{{ totals.doubles }}</td>
-        <td>{{ totals.triples }}</td><td>{{ totals.hr }}</td><td>{{ totals.sb }}</td>
-        <td>{{ totals.k }}</td><td>{{ totals.bb }}</td>
-        <td>{{ '%.3f'|format(totals.avg) }}</td>
-      </tr></tbody>
-    </table>
-  </div>
+{# --- Batting: tracked for everyone (pitchers bat too) --- #}
+<div class="card">
+  <h2>Batting — season totals</h2>
+  <table class="statline totals">
+    <thead><tr>
+      <th>G</th><th>AB</th><th>R</th><th>H</th><th>RBI</th><th>2B</th><th>3B</th>
+      <th>HR</th><th>SB</th><th>K</th><th>BB</th><th>AVG</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>{{ bat_totals.g }}</td><td>{{ bat_totals.ab }}</td><td>{{ bat_totals.r }}</td>
+      <td>{{ bat_totals.h }}</td><td>{{ bat_totals.rbi }}</td><td>{{ bat_totals.doubles }}</td>
+      <td>{{ bat_totals.triples }}</td><td>{{ bat_totals.hr }}</td><td>{{ bat_totals.sb }}</td>
+      <td>{{ bat_totals.k }}</td><td>{{ bat_totals.bb }}</td>
+      <td>{{ '%.3f'|format(bat_totals.avg) }}</td>
+    </tr></tbody>
+  </table>
+</div>
 
-  <div class="card">
-    <h2>Game log</h2>
-    {% if log %}
-    <table class="statline">
-      <thead><tr><th>Date</th><th>AB</th><th>R</th><th>H</th><th>RBI</th><th>2B</th>
-        <th>3B</th><th>HR</th><th>SB</th><th>K</th><th>BB</th></tr></thead>
-      <tbody>
-        {% for r in log %}
-        <tr>
-          <td><a href="{{ url_for('game_detail', game_id=r.game_id) }}">{{ r.date }}</a></td>
-          <td>{{ r.ab }}</td><td>{{ r.r }}</td><td>{{ r.h }}</td><td>{{ r.rbi }}</td>
-          <td>{{ r.doubles }}</td><td>{{ r.triples }}</td><td>{{ r.hr }}</td>
-          <td>{{ r.sb }}</td><td>{{ r.k }}</td><td>{{ r.bb }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}<p class="muted">No batting lines recorded yet.</p>{% endif %}
-  </div>
+<div class="card">
+  <h2>Batting — game log</h2>
+  {% if bat_log %}
+  <table class="statline">
+    <thead><tr><th>Date</th><th>AB</th><th>R</th><th>H</th><th>RBI</th><th>2B</th>
+      <th>3B</th><th>HR</th><th>SB</th><th>K</th><th>BB</th></tr></thead>
+    <tbody>
+      {% for r in bat_log %}
+      <tr>
+        <td><a href="{{ url_for('game_detail', game_id=r.game_id) }}">{{ r.date }}</a></td>
+        <td>{{ r.ab }}</td><td>{{ r.r }}</td><td>{{ r.h }}</td><td>{{ r.rbi }}</td>
+        <td>{{ r.doubles }}</td><td>{{ r.triples }}</td><td>{{ r.hr }}</td>
+        <td>{{ r.sb }}</td><td>{{ r.k }}</td><td>{{ r.bb }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No batting lines recorded yet.</p>{% endif %}
+</div>
 
-{% else %}
-  <div class="card">
-    <h2>Season totals</h2>
-    <table class="statline totals">
-      <thead><tr>
-        <th>G</th><th>IP</th><th>ER</th><th>R</th><th>H</th><th>K</th><th>BB</th>
-        <th>W</th><th>L</th><th>SV</th><th>ERA</th>
-      </tr></thead>
-      <tbody><tr>
-        <td>{{ totals.g }}</td><td>{{ totals.ip }}</td><td>{{ totals.er }}</td>
-        <td>{{ totals.r }}</td><td>{{ totals.h }}</td><td>{{ totals.k }}</td>
-        <td>{{ totals.bb }}</td><td>{{ totals.w }}</td><td>{{ totals.l }}</td>
-        <td>{{ totals.sv }}</td><td>{{ '%.2f'|format(totals.era) }}</td>
-      </tr></tbody>
-    </table>
-  </div>
+{# --- Pitching: only for pitchers --- #}
+{% if pit_totals is not none %}
+<div class="card">
+  <h2>Pitching — season totals</h2>
+  <table class="statline totals">
+    <thead><tr>
+      <th>G</th><th>IP</th><th>ER</th><th>R</th><th>H</th><th>K</th><th>BB</th>
+      <th>W</th><th>L</th><th>SV</th><th>ERA</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>{{ pit_totals.g }}</td><td>{{ pit_totals.ip }}</td><td>{{ pit_totals.er }}</td>
+      <td>{{ pit_totals.r }}</td><td>{{ pit_totals.h }}</td><td>{{ pit_totals.k }}</td>
+      <td>{{ pit_totals.bb }}</td><td>{{ pit_totals.w }}</td><td>{{ pit_totals.l }}</td>
+      <td>{{ pit_totals.sv }}</td><td>{{ '%.2f'|format(pit_totals.era) }}</td>
+    </tr></tbody>
+  </table>
+</div>
 
-  <div class="card">
-    <h2>Game log</h2>
-    {% if log %}
-    <table class="statline">
-      <thead><tr><th>Date</th><th>IP</th><th>ER</th><th>R</th><th>H</th><th>K</th>
-        <th>BB</th><th>W</th><th>L</th><th>SV</th></tr></thead>
-      <tbody>
-        {% for r in log %}
-        <tr>
-          <td><a href="{{ url_for('game_detail', game_id=r.game_id) }}">{{ r.date }}</a></td>
-          <td>{{ r.ip }}</td><td>{{ r.er }}</td><td>{{ r.r }}</td><td>{{ r.h }}</td>
-          <td>{{ r.k }}</td><td>{{ r.bb }}</td><td>{{ r.w }}</td><td>{{ r.l }}</td><td>{{ r.sv }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}<p class="muted">No pitching lines recorded yet.</p>{% endif %}
-  </div>
+<div class="card">
+  <h2>Pitching — game log</h2>
+  {% if pit_log %}
+  <table class="statline">
+    <thead><tr><th>Date</th><th>IP</th><th>ER</th><th>R</th><th>H</th><th>K</th>
+      <th>BB</th><th>W</th><th>L</th><th>SV</th></tr></thead>
+    <tbody>
+      {% for r in pit_log %}
+      <tr>
+        <td><a href="{{ url_for('game_detail', game_id=r.game_id) }}">{{ r.date }}</a></td>
+        <td>{{ r.ip }}</td><td>{{ r.er }}</td><td>{{ r.r }}</td><td>{{ r.h }}</td>
+        <td>{{ r.k }}</td><td>{{ r.bb }}</td><td>{{ r.w }}</td><td>{{ r.l }}</td><td>{{ r.sv }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No pitching lines recorded yet.</p>{% endif %}
+</div>
 {% endif %}
 {% endblock %}
