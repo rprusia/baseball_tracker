@@ -32,5 +32,27 @@
   </main>
 
   <footer>Local data stored in <code>data/baseball.db</code></footer>
+
+  <script>
+    // Keep score / stat fields numeric: strip anything that isn't a digit.
+    // The innings-pitched field (name="ip") also allows a single decimal point.
+    document.addEventListener("input", function (e) {
+      var el = e.target;
+      if (el.tagName !== "INPUT") return;
+      var before = el.value;
+      if (el.name === "ip") {
+        // digits and at most one dot, e.g. 6.2
+        var cleaned = before.replace(/[^0-9.]/g, "");
+        var dot = cleaned.indexOf(".");
+        if (dot !== -1) {
+          cleaned = cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "");
+        }
+        if (cleaned !== before) el.value = cleaned;
+      } else if (el.getAttribute("inputmode") === "numeric") {
+        var digits = before.replace(/[^0-9]/g, "");
+        if (digits !== before) el.value = digits;
+      }
+    });
+  </script>
 </body>
 </html>

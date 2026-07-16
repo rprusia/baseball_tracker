@@ -14,12 +14,12 @@
   <form method="post" action="{{ url_for('record_result', game_id=game.id) }}">
     <div class="scoreline">
       <label>{{ game.away_name }}
-        <input type="number" name="away_score" min="0"
+        <input type="text" inputmode="numeric" name="away_score"
                value="{{ game.away_score if game.away_score is not none }}">
       </label>
       <span class="at">@</span>
       <label>{{ game.home_name }}
-        <input type="number" name="home_score" min="0"
+        <input type="text" inputmode="numeric" name="home_score"
                value="{{ game.home_score if game.home_score is not none }}">
       </label>
     </div>
@@ -65,7 +65,7 @@
     </select>
     {% for f in ['ab','r','h','rbi','doubles','triples','hr','sb','k','bb'] %}
       {% set labels = {'ab':'AB','r':'R','h':'H','rbi':'RBI','doubles':'2B','triples':'3B','hr':'HR','sb':'SB','k':'K','bb':'BB'} %}
-      <label class="tiny">{{ labels[f] }}<input type="number" name="{{ f }}" min="0" value="0"></label>
+      <label class="tiny">{{ labels[f] }}<input type="text" inputmode="numeric" name="{{ f }}" value="0"></label>
     {% endfor %}
     <button type="submit">Add batting line</button>
   </form>
@@ -109,7 +109,7 @@
     <label class="tiny">IP<input type="text" name="ip" value="0" size="4" title="Innings, e.g. 6.2 = 6⅔"></label>
     {% for f in ['er','r','h','k','bb','w','l','sv'] %}
       {% set labels = {'er':'ER','r':'R','h':'H','k':'K','bb':'BB','w':'W','l':'L','sv':'SV'} %}
-      <label class="tiny">{{ labels[f] }}<input type="number" name="{{ f }}" min="0" value="0"></label>
+      <label class="tiny">{{ labels[f] }}<input type="text" inputmode="numeric" name="{{ f }}" value="0"></label>
     {% endfor %}
     <button type="submit">Add pitching line</button>
   </form>

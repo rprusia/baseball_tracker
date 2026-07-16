@@ -21,24 +21,45 @@
 </div>
 
 {% if players %}
-<table class="games">
-  <thead><tr><th>Name</th><th>Team</th><th>Type</th><th></th></tr></thead>
-  <tbody>
-    {% for p in players %}
-      <tr>
-        <td><a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a></td>
-        <td>{{ p.team_name or '—' }}</td>
-        <td><span class="badge {{ p.type }}">{{ p.type }}</span></td>
-        <td>
-          <form method="post" action="{{ url_for('delete_player', player_id=p.id) }}"
-                onsubmit="return confirm('Delete {{ p.name }} and all their stats?');">
-            <button type="submit" class="btn-sm danger">Delete</button>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
-  </tbody>
-</table>
+  {% set batters = players | selectattr('type', 'equalto', 'batter') | list %}
+  {% set pitchers = players | selectattr('type', 'equalto', 'pitcher') | list %}
+
+  {% macro player_table(rows, other_type, other_label) %}
+    <table class="games">
+      <thead><tr><th>Name</th><th>Team</th><th>Role</th><th></th></tr></thead>
+      <tbody>
+        {% for p in rows %}
+          <tr>
+            <td><a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a></td>
+            <td>{{ p.team_name or '—' }}</td>
+            <td><span class="badge {{ p.type }}">{{ p.type }}</span></td>
+            <td class="row-actions">
+              <form method="post" action="{{ url_for('set_player_type', player_id=p.id) }}">
+                <input type="hidden" name="type" value="{{ other_type }}">
+                <button type="submit" class="btn-sm">{{ other_label }}</button>
+              </form>
+              <form method="post" action="{{ url_for('delete_player', player_id=p.id) }}"
+                    onsubmit="return confirm('Delete {{ p.name }} and all their stats?');">
+                <button type="submit" class="btn-sm danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endmacro %}
+
+  <div class="card">
+    <h2>Batters <span class="muted">({{ batters | length }})</span></h2>
+    {% if batters %}{{ player_table(batters, 'pitcher', '→ Pitcher') }}
+    {% else %}<p class="muted">No batters.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Pitchers <span class="muted">({{ pitchers | length }})</span></h2>
+    {% if pitchers %}{{ player_table(pitchers, 'batter', '→ Batter') }}
+    {% else %}<p class="muted">No pitchers.</p>{% endif %}
+  </div>
 {% else %}
   <p class="empty">No players yet. Add the ones you want to track above.</p>
 {% endif %}

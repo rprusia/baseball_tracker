@@ -48,9 +48,16 @@ def all_teams():
 
 
 def _int(value, default=0):
-    """Parse an int from a form field, tolerating blanks."""
+    """Parse a non-negative int from a form field, tolerating blanks/junk.
+
+    Returns `default` for empty or non-numeric input so a stray keystroke
+    can never raise and 500 the page.
+    """
     value = (value or "").strip()
-    return int(value) if value else default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 # --- standings ---------------------------------------------------------------
@@ -246,7 +253,8 @@ def game_detail(game_id):
     conn.close()
 
     pitching = [dict(p, ip=db.outs_to_ip(p["outs"])) for p in pitching]
-    batters = [p for p in players if p["type"] == "batter"]
+    # Everyone can bat (pitchers included); only pitchers get a pitching line.
+    batters = players
     pitchers = [p for p in players if p["type"] == "pitcher"]
     return render_template(
         "game_detail.html",
@@ -269,6 +277,10 @@ def record_result(game_id):
         # Allow saving comments only, leaving the game unplayed.
         conn.execute("UPDATE games SET comments = ? WHERE id = ?", (comments, game_id))
         flash("Comments saved.", "success")
+    elif not (away_score.isdigit() and home_score.isdigit()):
+        conn.close()
+        flash("Scores must be whole numbers.", "error")
+        return redirect(url_for("game_detail", game_id=game_id))
     else:
         conn.execute(
             "UPDATE games SET away_score = ?, home_score = ?, comments = ?, played = 1 "
@@ -404,6 +416,20 @@ def add_player():
     return redirect(url_for("players"))
 
 
+@app.route("/players/<int:player_id>/type", methods=["POST"])
+def set_player_type(player_id):
+    ptype = request.form.get("type", "")
+    if ptype not in ("batter", "pitcher"):
+        flash("Invalid player type.", "error")
+    else:
+        conn = db.get_conn()
+        conn.execute("UPDATE players SET type = ? WHERE id = ?", (ptype, player_id))
+        conn.commit()
+        conn.close()
+        flash(f"Role changed to {ptype}.", "success")
+    return redirect(request.referrer or url_for("players"))
+
+
 @app.route("/players/<int:player_id>/delete", methods=["POST"])
 def delete_player(player_id):
     conn = db.get_conn()
@@ -427,51 +453,56 @@ def player_detail(player_id):
         flash("Player not found.", "error")
         return redirect(url_for("players"))
 
-    totals = None
-    log = []
-    if player["type"] == "batter":
-        totals = conn.execute(
-            """SELECT COUNT(*) AS g, COALESCE(SUM(ab),0) ab, COALESCE(SUM(r),0) r,
-                      COALESCE(SUM(h),0) h, COALESCE(SUM(rbi),0) rbi,
-                      COALESCE(SUM(doubles),0) doubles, COALESCE(SUM(triples),0) triples,
-                      COALESCE(SUM(hr),0) hr, COALESCE(SUM(sb),0) sb,
-                      COALESCE(SUM(k),0) k, COALESCE(SUM(bb),0) bb
-               FROM batting_stats WHERE player_id = ?""",
-            (player_id,),
-        ).fetchone()
-        log = conn.execute(
-            """SELECT bs.*, g.date, g.id AS game_id FROM batting_stats bs
-               JOIN games g ON g.id = bs.game_id
-               WHERE bs.player_id = ? ORDER BY g.date, g.id""",
-            (player_id,),
-        ).fetchall()
-    else:
-        row = conn.execute(
+    # Batting is tracked for everyone (pitchers bat too).
+    bat_totals = dict(conn.execute(
+        """SELECT COUNT(*) AS g, COALESCE(SUM(ab),0) ab, COALESCE(SUM(r),0) r,
+                  COALESCE(SUM(h),0) h, COALESCE(SUM(rbi),0) rbi,
+                  COALESCE(SUM(doubles),0) doubles, COALESCE(SUM(triples),0) triples,
+                  COALESCE(SUM(hr),0) hr, COALESCE(SUM(sb),0) sb,
+                  COALESCE(SUM(k),0) k, COALESCE(SUM(bb),0) bb
+           FROM batting_stats WHERE player_id = ?""",
+        (player_id,),
+    ).fetchone())
+    bat_totals["avg"] = (bat_totals["h"] / bat_totals["ab"]) if bat_totals["ab"] else 0.0
+    bat_log = conn.execute(
+        """SELECT bs.*, g.date, g.id AS game_id FROM batting_stats bs
+           JOIN games g ON g.id = bs.game_id
+           WHERE bs.player_id = ? ORDER BY g.date, g.id""",
+        (player_id,),
+    ).fetchall()
+
+    # Pitching is tracked only for pitchers.
+    pit_totals = None
+    pit_log = []
+    if player["type"] == "pitcher":
+        pit_totals = dict(conn.execute(
             """SELECT COUNT(*) AS g, COALESCE(SUM(outs),0) outs, COALESCE(SUM(er),0) er,
                       COALESCE(SUM(r),0) r, COALESCE(SUM(h),0) h, COALESCE(SUM(k),0) k,
                       COALESCE(SUM(bb),0) bb, COALESCE(SUM(w),0) w,
                       COALESCE(SUM(l),0) l, COALESCE(SUM(sv),0) sv
                FROM pitching_stats WHERE player_id = ?""",
             (player_id,),
-        ).fetchone()
-        totals = dict(row)
-        totals["ip"] = db.outs_to_ip(totals["outs"])
-        innings = totals["outs"] / 3 if totals["outs"] else 0
-        totals["era"] = (totals["er"] * 9 / innings) if innings else 0.0
+        ).fetchone())
+        pit_totals["ip"] = db.outs_to_ip(pit_totals["outs"])
+        innings = pit_totals["outs"] / 3 if pit_totals["outs"] else 0
+        pit_totals["era"] = (pit_totals["er"] * 9 / innings) if innings else 0.0
         raw = conn.execute(
             """SELECT ps.*, g.date, g.id AS game_id FROM pitching_stats ps
                JOIN games g ON g.id = ps.game_id
                WHERE ps.player_id = ? ORDER BY g.date, g.id""",
             (player_id,),
         ).fetchall()
-        log = [dict(r, ip=db.outs_to_ip(r["outs"])) for r in raw]
+        pit_log = [dict(r, ip=db.outs_to_ip(r["outs"])) for r in raw]
 
-    # batting average for batters
-    if player["type"] == "batter":
-        totals = dict(totals)
-        totals["avg"] = (totals["h"] / totals["ab"]) if totals["ab"] else 0.0
     conn.close()
-    return render_template("player_detail.html", player=player, totals=totals, log=log)
+    return render_template(
+        "player_detail.html",
+        player=player,
+        bat_totals=bat_totals,
+        bat_log=bat_log,
+        pit_totals=pit_totals,
+        pit_log=pit_log,
+    )
 
 
 if __name__ == "__main__":
